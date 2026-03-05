@@ -1,0 +1,55 @@
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/Ayushraj021/sales_force_assigment.git'
+            }
+        }
+
+        stage('Build Backend Image') {
+            steps {
+                sh 'docker build -t sales-backend -f Dockerfile.backend .'
+            }
+        }
+
+        stage('Build Frontend Image') {
+            steps {
+                sh 'docker build -t sales-frontend -f Dockerfile.frontend .'
+            }
+        }
+
+        stage('Run with Docker Compose') {
+            steps {
+                sh 'docker compose up -d --build'
+            }
+        }
+
+        stage('Smoke Test') {
+            steps {
+                sh '''
+                sleep 15
+                docker ps
+                '''
+            }
+        }
+
+        stage('Cleanup') {
+            steps {
+                sh 'docker compose down'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "✅ Frontend & Backend deployed successfully"
+        }
+        failure {
+            echo "❌ Pipeline failed"
+        }
+    }
+}
